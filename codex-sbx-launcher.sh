@@ -4,9 +4,6 @@ set -eu
 # Docker Sandboxes installation.
 SBX="$HOME/.local/opt/docker-sandboxes-0.37.0/docker-sbx/sbx"
 
-# Disable Docker Sandboxes CLI telemetry.
-export SBX_NO_TELEMETRY=1
-
 # Required on Debian because mkfs.ext4 lives in /usr/sbin.
 # sandboxd inherits this PATH when started automatically.
 export PATH="$HOME/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
