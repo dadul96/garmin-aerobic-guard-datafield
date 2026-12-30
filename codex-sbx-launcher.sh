@@ -1,12 +1,16 @@
 #!/bin/sh
 set -eu
 
-# Docker Sandboxes installation.
-SBX="$HOME/.local/opt/docker-sandboxes-0.37.0/docker-sbx/sbx"
-
 # Required on Debian because mkfs.ext4 lives in /usr/sbin.
 # sandboxd inherits this PATH when started automatically.
 export PATH="$HOME/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+# Discover Docker Sandboxes from PATH instead of pinning a personal install.
+SBX="${SBX:-$(command -v sbx || true)}"
+if [ -z "$SBX" ]; then
+    echo "Error: sbx was not found in PATH; set SBX to its executable path." >&2
+    exit 1
+fi
 
 # Do not expose the host SSH agent to the sandbox.
 unset SSH_AUTH_SOCK
