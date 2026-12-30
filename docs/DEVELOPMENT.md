@@ -18,6 +18,11 @@ and on-device settings interaction.
 
 The mounted Garmin SDKs and device definitions are read-only. Repository
 wrappers isolate Garmin state and create temporary simulator-only signing keys.
+Each doctor, build, test, or matrix invocation copies the SDK and device
+definitions into a temporary home shared by the compiler and Java. A matrix
+run reuses one copy for all six devices. The wrapper removes the temporary
+home on success or failure.
+
 Never request, generate, copy, log, or commit a real Garmin developer key.
 
 ## Supported commands

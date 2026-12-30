@@ -20,8 +20,27 @@ printf '%s\n' '/user/selected/connectiq-sdk' > "$real_config"
 cp "$repo_dir/tools/testdata/fake_monkeyc.sh" "$test_sdk/bin/monkeyc"
 chmod +x "$test_sdk/bin/monkeyc"
 
+export TMPDIR="$test_root/tmp" GARMIN_DEVICE=edge840
+mkdir "$TMPDIR"
+
+assert_clean() {
+    [[ -z "$(ls -A "$TMPDIR")" ]]
+    [[ ! -e "$1/.local/share/garmin-codex" ]]
+    [[ ! -e "$2/compiler-state" ]]
+}
+
 HOME="$test_home" GARMIN_STATE="$test_state" \
     "$repo_dir/tools/garmin" doctor >/dev/null
+assert_clean "$test_home" "$test_sdk"
+
+# Exercise the exit trap after the temporary SDK has been used.
+if HOME="$test_home" GARMIN_STATE="$test_state" GARMIN_DEVICE=missing \
+    "$repo_dir/tools/garmin" doctor >"$test_root/log" 2>&1; then
+    echo "Expected missing device check to fail" >&2
+    exit 1
+fi
+grep -q 'Device definition not found: missing' "$test_root/log"
+assert_clean "$test_home" "$test_sdk"
 
 expected="/user/selected/connectiq-sdk"
 actual="$(cat "$real_config")"
@@ -43,9 +62,15 @@ printf '%s\n' '/user/selected/standard-sdk' > "$standard_config"
 cp "$repo_dir/tools/testdata/fake_monkeyc.sh" "$standard_sdk/bin/monkeyc"
 chmod +x "$standard_sdk/bin/monkeyc"
 
-HOME="$standard_home" XDG_DATA_HOME="$standard_home/xdg" \
+# Ignore a stale SDK cache link in the higher-priority state directory.
+stale_sdks="$standard_home/xdg/garmin-connectiq/state/Sdks"
+mkdir -p "$stale_sdks"
+ln -s "$standard_home/deleted-cache" "$stale_sdks/old-sdk"
+
+GARMIN_STATE="" HOME="$standard_home" XDG_DATA_HOME="$standard_home/xdg" \
     "$repo_dir/tools/garmin" doctor >/dev/null
 
+assert_clean "$standard_home" "$standard_sdk"
 expected="/user/selected/standard-sdk"
 actual="$(cat "$standard_config")"
 [[ "$actual" == "$expected" ]] || {
