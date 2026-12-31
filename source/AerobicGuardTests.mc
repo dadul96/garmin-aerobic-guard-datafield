@@ -57,9 +57,22 @@ function testNumericInputValidation(logger as Test.Logger) as Boolean {
 
     var maximum = new NumericInputModel(10, 20, 0);
     maximum.appendDigit(2); maximum.appendDigit(0);
-    if (maximum.value() != 20) { return false; }
+    if (maximum.value() != 20) {
+        logger.error("Expected the inclusive maximum of 20 to be valid");
+        return false;
+    }
     maximum.appendDigit(1);
-    return maximum.value() == null;
+    if (!maximum.text().equals("20") || maximum.value() != 20) {
+        logger.error("Expected the extra digit to leave 20 unchanged, got " + maximum.text());
+        return false;
+    }
+    maximum.backspace();
+    maximum.appendDigit(1);
+    if (!maximum.text().equals("21") || maximum.value() != null) {
+        logger.error("Expected 21 to be displayed but invalid, got " + maximum.text());
+        return false;
+    }
+    return true;
 }
 
 (:test)
@@ -163,15 +176,41 @@ function testResponsiveLayoutTiers(logger as Test.Logger) as Boolean {
     var sizes = [[246, 322], [282, 470], [420, 600], [480, 800]];
     for (var index = 0; index < sizes.size(); index += 1) {
         layout.configure(sizes[index][0], sizes[index][1], true, true, true);
-        if (!layout.isFullScreen || layout.powerHeight <= 0
-                || layout.powerHeight != layout.hrHeight
-                || layout.hrHeight != layout.cadenceHeight
-                || layout.footerY + layout.footerHeight != sizes[index][1]) {
+        var size = sizes[index][0].toString() + "x" + sizes[index][1].toString();
+        if (!layout.isFullScreen) {
+            logger.error(size + " was not recognized as full screen");
+            return false;
+        }
+        var power = layout.powerHeight;
+        var hr = layout.hrHeight;
+        var cadence = layout.cadenceHeight;
+        if (power <= 0 || hr <= 0 || cadence <= 0
+                || (power - hr).abs() > 1 || (power - cadence).abs() > 1
+                || (hr - cadence).abs() > 1) {
+            logger.error(size + " invalid row heights " + power.toString()
+                + ", " + hr.toString() + ", " + cadence.toString());
+            return false;
+        }
+        if (layout.powerY != 0 || layout.hrY != layout.powerY + power
+                || layout.cadenceY != layout.hrY + hr) {
+            logger.error(size + " expected contiguous rows starting at zero");
+            return false;
+        }
+        if (power + hr + cadence != layout.footerY) {
+            logger.error(size + " metric heights do not fill the area above the footer");
+            return false;
+        }
+        if (layout.footerY + layout.footerHeight != sizes[index][1]) {
+            logger.error(size + " footer does not end at the screen bottom");
             return false;
         }
     }
     layout.configure(200, 200, true, true, true);
-    return !layout.isFullScreen;
+    if (layout.isFullScreen) {
+        logger.error("200x200 was incorrectly recognized as full screen");
+        return false;
+    }
+    return true;
 }
 
 (:test)
